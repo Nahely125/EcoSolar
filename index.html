@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EcoSolar</title>
+<meta name="claude:search" content="Sitio web de EcoSolar, una plataforma que calcula cuántos paneles solares caben en un techo, cuánta energía generan y cuánto cuestan. Incluye una calculadora en vivo con el techo dibujado, comparación de alternativas, el modelo matemático con derivadas parciales, integral definida e integral doble, planes freemium y conclusiones del proyecto. Parecido a un simulador o dimensionador fotovoltaico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product site for a student startup: clear, bright, confident
+   IDEA a rooftop seen from above at midday: cobalt photovoltaic cells under a yellow sun
+   PICTURE the user's roof drawn live, panel slots filling as the inputs change, result in big yellow figures
+   COLOUR ground white / night #0b1020, ink #0e1630, cobalt cells #1f3fbf, sun #ffcf1f, sky #dff0ff
+   TYPE Archivo 800 display + Archivo text
+   LAYOUT laptop: hero band cobalt with inputs left, roof + result right; phone: title, roof+result, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1020);--ink:light-dark(#0e1630,#eef2ff);--mute:light-dark(#4a5578,#a9b3d6);--line:light-dark(#d9e0f2,#26304f);--card:light-dark(#f3f7ff,#121a33);--cob:#1f3fbf;--cob2:#16308f;--sun:#ffcf1f;--sky:light-dark(#dff0ff,#13204a);--ok:light-dark(#0f7a43,#5fd598);--warn:light-dark(#a24b00,#ffb15c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:20px}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.alt{background:var(--card)}
+.lead{font-size:18px;color:var(--mute)}
+/* nav */
+header{position:sticky;top:0;z-index:10;background:var(--cob2);color:#fff;padding:0 max(5vw,16px)}
+header .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;text-decoration:none;flex:none}
+nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;font-size:15px}
+nav a:hover,nav a:focus-visible{background:rgba(255,255,255,.14);outline:none}
+/* hero */
+.hero{background:var(--cob);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:"t p" "c p";gap:24px 48px;align-items:start}
+.ht{grid-area:t}.hp{grid-area:p}.hc{grid-area:c}
+.hero .lead{color:#d6defc}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.f label{display:block;font-size:14px;font-weight:600;margin-bottom:4px;color:#e6ebff}
+.f .in{display:flex;align-items:center;background:#fff;border-radius:10px;border:2px solid transparent}
+.f .in:focus-within{border-color:var(--sun)}
+.f input{width:100%;font:500 16px Archivo,sans-serif;border:0;background:none;padding:11px 12px;color:#0e1630;outline:none;min-height:44px}
+.f span.u{padding-right:12px;color:#4a5578;font-size:14px;white-space:nowrap}
+.btns{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.note{font-size:13px;color:#c2ccf5;margin-top:10px}
+.roof{background:linear-gradient(180deg,#bfe2ff,#e9f5ff);border-radius:18px;overflow:hidden;color:#0e1630}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:2px;background:#0e1630}
+.res div{background:#13246f;color:#fff;padding:14px 16px}
+.res b{display:block;font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
+.res .big b{color:var(--sun)}
+.res small{font-size:13px;color:#c2ccf5}
+.msg{background:#fff8d6;color:#5a4300;padding:10px 16px;font-size:14px}
+/* sections */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:24px}
+.step{border-top:4px solid var(--cob);padding-top:14px}
+.step svg{width:56px;height:56px;margin-bottom:8px}
+ul.ck{list-style:none;padding:0;margin:0}
+ul.ck li{padding:6px 0 6px 28px;position:relative}
+ul.ck li::before{content:"";position:absolute;left:4px;top:13px;width:12px;height:12px;border-radius:3px;background:var(--sun);box-shadow:inset 0 0 0 2px var(--cob)}
+ol.q{padding-left:22px;margin:0}
+ol.q li{padding:4px 0}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px}
+.alt .box{background:var(--bg)}
+.quote{font-size:clamp(20px,2.4vw,26px);font-weight:600;line-height:1.3;border-left:6px solid var(--sun);padding-left:18px;margin:0 0 20px;max-width:none}
+.warn{font-size:15px;background:color-mix(in srgb,var(--sun) 22%,var(--bg));border-radius:10px;padding:12px 16px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--mute);font-weight:600}
+tr.rec td{background:color-mix(in srgb,var(--sun) 25%,transparent);font-weight:700}
+.scroll{overflow-x:auto}
+.eq{font:600 18px/1.5 "Cambria Math","STIX Two Math",Cambria,serif;background:var(--card);border-radius:10px;padding:12px 16px;margin:8px 0 14px;overflow-x:auto;white-space:nowrap}
+.alt .eq{background:var(--bg)}
+.deriv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.deriv b{font-size:28px;display:block;color:var(--cob);font-weight:800}
+:root[data-theme=dark] .deriv b{color:#8ea6ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .deriv b{color:#8ea6ff}}
+input[type=range]{width:100%;accent-color:var(--cob);min-height:44px}
+.grid54{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:360px;margin:10px 0}
+.grid54 span{aspect-ratio:1;background:var(--cob);color:#fff;display:grid;place-items:center;font-weight:700;border-radius:4px;font-size:14px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.plan h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.plan.pro{background:var(--cob);color:#fff;border-color:var(--cob)}
+.tag{font-size:13px;font-weight:600;background:var(--sun);color:#0e1630;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.refs li{margin-bottom:10px;overflow-wrap:anywhere}
+footer{background:var(--cob2);color:#dfe5ff}
+footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px}
+footer a{color:#fff}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;background:var(--sun);color:#0e1630;font-weight:700;text-decoration:none}
+@media(max-width:900px){.steps,.plans,.cols3{grid-template-columns:repeat(2,minmax(0,1fr))}.deriv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "p" "c"}.two{grid-template-columns:minmax(0,1fr)}footer .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.steps,.plans,.cols3{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.fig{min-height:260px}table{font-size:13px}th,td{padding:8px 6px}nav a{padding:10px 8px;font-size:14px}.logo span{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#sunr{animation:none!important}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#inicio" aria-label="EcoSolar inicio">
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6" fill="#ffcf1f"/><g stroke="#ffcf1f" stroke-width="2.4" stroke-linecap="round"><path d="M14 2v3M14 23v3M2 14h3M23 14h3M5.5 5.5l2 2M20.5 20.5l2 2M5.5 22.5l2-2M20.5 7.5l2-2"/></g></svg>
+    <span>EcoSolar</span></a>
+  <nav aria-label="Secciones">
+    <a href="#calculadora">Calculadora</a><a href="#como">Cómo funciona</a><a href="#problema">Problema</a><a href="#modelo">Modelo matemático</a><a href="#planes">Planes</a><a href="#conclusiones">Conclusiones</a>
+  </nav>
+</div></header>
+
+<section class="hero band" id="inicio"><div class="wrap" id="calculadora">
+  <div class="ht">
+    <h1>¿Cuántos paneles solares caben en tu techo?</h1>
+    <p class="lead">EcoSolar calcula la cantidad de paneles, el área que ocupan, la energía que generarían y su costo aproximado, a partir de los datos de tu vivienda o negocio.</p>
+  </div>
+  <div class="hp">
+    <div class="roof">
+      <div class="fig" id="roofFig"><svg id="roof" role="img" aria-label="Techo con la distribución propuesta de paneles"></svg></div>
+      <div class="res">
+        <div class="big"><b id="rN">15</b><small>paneles propuestos</small></div>
+        <div class="big"><b id="rE">30 kWh</b><small>energía por día</small></div>
+        <div><b id="rA">30 m²</b><small id="rAs">área ocupada</small></div>
+        <div><b id="rC">100 %</b><small>de tu consumo</small></div>
+        <div><b id="rP">S/ 18 000</b><small>costo estimado</small></div>
+      </div>
+      <div class="msg" id="msg" hidden></div>
+    </div>
+  </div>
+  <form class="hc form" id="frm" autocomplete="off">
+    <div class="f"><label for="area">Área disponible</label><div class="in"><input id="area" type="number" inputmode="decimal" min="0" step="1" value="30"><span class="u">m²</span></div></div>
+    <div class="f"><label for="cons">Consumo eléctrico</label><div class="in"><input id="cons" type="number" inputmode="decimal" min="0" step="10" value="900"><span class="u">kWh/mes</span></div></div>
+    <div class="f"><label for="pot">Potencia del panel</label><div class="in"><input id="pot" type="number" inputmode="decimal" min="0" step="10" value="400"><span class="u">W</span></div></div>
+    <div class="f"><label for="horas">Horas de sol</label><div class="in"><input id="horas" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="5"><span class="u">h/día</span></div></div>
+    <div class="f"><label for="maxp">Máximo de paneles</label><div class="in"><input id="maxp" type="number" inputmode="numeric" min="0" step="1" value="15"><span class="u">paneles</span></div></div>
+    <div class="f"><label for="costo">Costo por panel instalado</label><div class="in"><input id="costo" type="number" inputmode="decimal" min="0" step="50" value="1200"><span class="u">S/</span></div></div>
+    <div class="btns"><button type="button" id="ej">Usar ejemplo del proyecto</button><button type="button" id="cl">Limpiar</button></div>
+    <p class="note" style="grid-column:1/-1">Cada panel ocupa unos 2 m². El costo por panel es un valor de ejemplo: cámbialo por la cotización de tu instalador. Es una estimación preliminar, no reemplaza la evaluación de un profesional.</p>
+  </form>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Compara alternativas antes de decidir</h2>
+  <p class="lead">Distintas cantidades de paneles para el mismo techo. La fila resaltada es la propuesta de EcoSolar.</p>
+  <div class="scroll"><table id="cmp"><thead><tr><th>Opción</th><th>Paneles</th><th>Área</th><th>kWh/día</th><th>kWh/mes</th><th>Cobertura</th><th>Costo</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="como"><div class="wrap">
+  <h2>Cómo funciona, en cuatro pasos</h2>
+  <p class="lead">EcoSolar es una plataforma web de base tecnológica para la planificación inicial de un sistema solar en viviendas y pequeños negocios.</p>
+  <div class="steps">
+    <div class="step"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="6" width="40" height="44" rx="6" fill="var(--cob)"/><rect x="15" y="16" width="26" height="5" rx="2" fill="#fff"/><rect x="15" y="26" width="26" height="5" rx="2" fill="#fff"/><rect x="15" y="36" width="16" height="5" rx="2" fill="var(--sun)"/></svg><h3>1. Registro de información</h3><p>Ingresas el área disponible, tu consumo energético, la potencia del panel, el número máximo de paneles y las horas de sol estimadas.</p></div>
+    <div class="step"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="22" fill="var(--cob)"/><text x="28" y="36" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="serif">∫ f</text></svg><h3>2. Procesamiento</h3><p>La plataforma procesa los datos mediante funciones matemáticas de varias variables.</p></div>
+    <div class="step"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="30" width="10" height="20" rx="2" fill="var(--cob)"/><rect x="23" y="18" width="10" height="32" rx="2" fill="var(--sun)"/><rect x="40" y="24" width="10" height="26" rx="2" fill="var(--cob)"/></svg><h3>3. Optimización</h3><p>El sistema compara configuraciones para encontrar las que aprovechan mejor el espacio disponible.</p></div>
+    <div class="step"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="12" width="48" height="32" rx="4" fill="var(--cob)"/><g fill="#5e7cf0"><rect x="8" y="16" width="12" height="11"/><rect x="22" y="16" width="12" height="11"/><rect x="36" y="16" width="12" height="11"/><rect x="8" y="29" width="12" height="11"/><rect x="22" y="29" width="12" height="11"/></g><circle cx="44" cy="36" r="8" fill="var(--sun)"/></svg><h3>4. Resultado</h3><p>Recibes el número de paneles, el área ocupada, la generación estimada, la distribución propuesta e información comparativa.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="problema"><div class="wrap two">
+  <div>
+    <h2>El problema que resolvemos</h2>
+    <p>Quien desea instalar paneles solares suele tener dificultades para saber cuántos necesita y cómo distribuirlos en su espacio. Una distribución inadecuada desaprovecha el área o no cubre las necesidades energéticas, y hacer estos cálculos a mano es complejo sin conocimientos técnicos.</p>
+    <p><b>Problema general:</b> ¿cómo desarrollar una herramienta tecnológica que optimice la distribución de paneles solares usando modelos de cálculo integral y de varias variables?</p>
+    <ol class="q">
+      <li>¿Cómo determinar la cantidad adecuada de paneles según el espacio disponible?</li>
+      <li>¿Cómo representar matemáticamente las variables de la generación de energía?</li>
+      <li>¿Cómo usar la optimización para encontrar una distribución adecuada?</li>
+      <li>¿Cómo usar integrales para estimar la generación energética?</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Objetivos</h2>
+    <p><b>General:</b> desarrollar EcoSolar, un emprendimiento tecnológico que optimice la distribución de paneles solares mediante modelos matemáticos y herramientas de cálculo aplicadas a la ingeniería.</p>
+    <ul class="ck">
+      <li>Identificar las variables de la planificación de un sistema solar.</li>
+      <li>Formular funciones que relacionen esas variables.</li>
+      <li>Aplicar derivadas parciales a problemas de optimización.</li>
+      <li>Aplicar integrales definidas a la energía acumulada.</li>
+      <li>Diseñar la plataforma tecnológica que procesa los datos.</li>
+      <li>Evaluar la viabilidad inicial del emprendimiento.</li>
+      <li>Analizar su impacto económico, tecnológico y ambiental.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="publico"><div class="wrap">
+  <h2>Para quién es EcoSolar</h2>
+  <div class="cols3">
+    <div class="box"><h3>Segmento principal</h3><p><b>Propietarios de viviendas</b> interesados en evaluar la instalación de paneles solares.</p></div>
+    <div class="box"><h3>Segmento secundario</h3><ul class="ck"><li>Pequeños negocios</li><li>Oficinas</li><li>Emprendimientos</li><li>Pequeños establecimientos comerciales</li></ul></div>
+    <div class="box"><h3>Características</h3><ul class="ck"><li>Quieren conocer alternativas de energía solar</li><li>Necesitan una evaluación inicial</li><li>Cuentan con un espacio disponible</li><li>Buscan herramientas digitales para decidir</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="valor"><div class="wrap two">
+  <div>
+    <h2>Propuesta de valor</h2>
+    <p class="quote">Una herramienta digital sencilla para analizar y optimizar de forma preliminar la distribución de paneles solares con modelos matemáticos.</p>
+    <p class="warn">EcoSolar es una herramienta de <b>estimación y planificación preliminar</b>; no sustituye la evaluación técnica de un profesional especializado.</p>
+  </div>
+  <div>
+    <h3>Lo que nos diferencia</h3>
+    <ul class="ck"><li>Uso de modelos matemáticos</li><li>Automatización de cálculos</li><li>Interfaz sencilla</li><li>Visualización de resultados</li><li>Comparación de alternativas</li><li>Acceso mediante plataforma web</li></ul>
+  </div>
+</div></section>
+
+<section class="band alt" id="modelo"><div class="wrap">
+  <h2>El modelo matemático detrás del cálculo</h2>
+  <p class="lead">El proyecto aplica los contenidos de Cálculo Integral y Ecuaciones Diferenciales: funciones de varias variables, derivadas parciales, integral definida e integral doble.</p>
+  <div class="two">
+    <div>
+      <h3>Función de varias variables</h3>
+      <p>La energía depende del área disponible <b>A</b>, el número de paneles <b>N</b> y las horas de sol <b>H</b>:</p>
+      <div class="eq">E = f(A, N, H)</div>
+      <h3>Energía de un panel</h3>
+      <p>Con un panel de P = 400 W y H = 5 h/día:</p>
+      <div class="eq">E = P × H = (400 W)(5 h) = 2000 Wh/día = 2 kWh/día</div>
+      <h3>Varios paneles</h3>
+      <div class="eq">E(N) = 2N &nbsp;→&nbsp; E(10) = 20 kWh/día, &nbsp;E(15) = 30 kWh/día</div>
+      <h3>Dimensionamiento del sistema</h3>
+      <div class="eq">Nₘₐₓ = A / Aₚ = 30 / 2 = 15 paneles<br>E = Nₘₐₓ × Eₚ = 15 × 2 = 30 kWh/día</div>
+    </div>
+    <div>
+      <h3>Derivadas parciales con tus datos</h3>
+      <p>Indican cuánto cambia la energía diaria al variar una sola variable, con las demás constantes (valores tomados de la calculadora).</p>
+      <div class="deriv">
+        <div class="box"><span>∂E/∂N</span><b id="dN">2</b><small>kWh/día por panel adicional</small></div>
+        <div class="box"><span>∂E/∂H</span><b id="dH">6</b><small>kWh/día por hora de sol adicional</small></div>
+        <div class="box"><span>∂E/∂A</span><b id="dA">1</b><small>kWh/día por m² adicional, si el área es el límite</small></div>
+      </div>
+      <p style="margin-top:14px">Como ∂E/∂N &gt; 0, en este modelo más paneles siempre producen más energía estimada; el límite lo ponen el área y el consumo.</p>
+      <h3>Integral doble: energía sobre una superficie</h3>
+      <p>Con intensidad constante I(x,y) = 2 kWh/m² sobre un rectángulo de 5 × 4 m (20 m²):</p>
+      <div class="grid54" aria-hidden="true">
+        <span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span><span>2</span>
+      </div>
+      <div class="eq">E = ∫₀⁵ ∫₀⁴ 2 dy dx = ∫₀⁵ 8 dx = [8x]₀⁵ = 40 kWh</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Integral definida: energía acumulada en el tiempo</h3>
+  <p>Cuando la potencia cambia durante el día, la energía es el área bajo la curva. Ejemplo hipotético: P(t) = 800t − 100t². Mueve el límite superior t₂.</p>
+  <div class="two" style="align-items:center">
+    <div class="box" style="padding:10px"><div class="fig" id="intFig"><svg id="intS" role="img" aria-label="Curva de potencia con área sombreada"></svg></div></div>
+    <div>
+      <label for="t2"><b>t₂ = <span id="t2v">4</span> h</b></label>
+      <input id="t2" type="range" min="0.5" max="8" step="0.5" value="4">
+      <div class="eq">E = ∫₀<sup id="t2s">4</sup> (800t − 100t²) dt = [400t² − (100/3)t³]₀<sup id="t2s2">4</sup></div>
+      <p style="font-size:clamp(28px,4vw,40px);font-weight:800;margin:0" id="intE">≈ 4266.67 Wh</p>
+      <p class="lead" id="intK">4.27 kWh acumulados entre t = 0 y t = 4 h. Con t₂ = 4: 6400 − 6400/3 = 12800/3.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="planes"><div class="wrap">
+  <h2>Modelo de negocio freemium</h2>
+  <div class="plans">
+    <div class="box plan"><h3>Gratuita</h3><ul class="ck"><li>Cálculo básico</li><li>Estimación inicial</li><li>Número aproximado de paneles</li></ul></div>
+    <div class="box plan pro"><h3>Premium <span class="tag">Completo</span></h3><ul class="ck"><li>Análisis detallado</li><li>Comparación de escenarios</li><li>Reportes</li><li>Historial de proyectos</li><li>Visualización avanzada</li></ul></div>
+    <div class="box plan"><h3>Personalizado</h3><p>Servicio de análisis personalizado para cada vivienda o negocio.</p></div>
+  </div>
+  <div class="cols3" style="margin-top:32px">
+    <div><h3>Canales</h3><ul class="ck"><li>Página web</li><li>Redes sociales</li><li>Publicidad digital</li><li>Recomendaciones</li><li>Alianzas con empresas instaladoras</li></ul></div>
+    <div><h3>Recursos principales</h3><ul class="ck"><li>Servidor y base de datos</li><li>Plataforma web</li><li>Software de desarrollo</li><li>Modelos matemáticos</li><li>Equipo de desarrollo</li></ul></div>
+    <div><h3>Actividades principales</h3><ul class="ck"><li>Desarrollo de software</li><li>Implementación de modelos</li><li>Pruebas y mantenimiento</li><li>Atención al usuario</li><li>Actualización del sistema</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="conclusiones"><div class="wrap two">
+  <div>
+    <h2>Resultados esperados</h2>
+    <ol class="q">
+      <li>Registrar los datos fundamentales de un sistema solar potencial.</li>
+      <li>Estimar la generación de energía.</li>
+      <li>Aplicar funciones de varias variables.</li>
+      <li>Usar derivadas parciales para analizar cambios.</li>
+      <li>Aplicar integrales definidas a cantidades acumuladas.</li>
+      <li>Usar integrales dobles sobre superficies.</li>
+      <li>Presentar problemas básicos de optimización.</li>
+      <li>Mostrar resultados en forma numérica y gráfica.</li>
+      <li>Servir como herramienta educativa que une cálculo e ingeniería.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Conclusiones</h2>
+    <ul class="ck">
+      <li>Los temas de Cálculo Integral y Ecuaciones Diferenciales se vinculan con un emprendimiento tecnológico de energía solar.</li>
+      <li>Las funciones de varias variables muestran cómo la energía depende del área, los paneles y las horas de sol.</li>
+      <li>Las derivadas parciales miden el efecto de cambiar una sola variable del modelo.</li>
+      <li>La integral definida representa la energía acumulada cuando la potencia cambia con el tiempo; la integral doble extiende el análisis a superficies.</li>
+      <li>Unir cálculo y software convierte los procesos matemáticos en una herramienta que facilita entender los resultados.</li>
+      <li>Los cálculos son un modelo académico simplificado: una aplicación real necesita radiación, eficiencia, orientación, temperatura, pérdidas, datos reales y validación por expertos.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="referencias"><div class="wrap">
+  <h2>Referencias</h2>
+  <ul class="refs">
+    <li>International Energy Agency. (2025). <i>Renewables 2025: Analysis and forecasts to 2030.</i> <a href="https://www.iea.org/reports/renewables-2025">iea.org/reports/renewables-2025</a></li>
+    <li>International Energy Agency. (2025). <i>Global energy review 2025.</i> <a href="https://www.iea.org/reports/global-energy-review-2025">iea.org/reports/global-energy-review-2025</a></li>
+    <li>International Renewable Energy Agency. (2025). <i>Renewable power generation costs in 2024.</i> <a href="https://www.irena.org/Publications/2025/Jun/Renewable-Power-Generation-Costs-in-2024">irena.org</a></li>
+    <li>International Renewable Energy Agency. (2024). <i>Renewable power generation costs in 2023.</i> <a href="https://www.irena.org/Publications/2024/Sep/Renewable-Power-Generation-Costs-in-2023">irena.org</a></li>
+    <li>International Energy Agency. (2022). <i>Solar PV global supply chains.</i> <a href="https://www.iea.org/reports/solar-pv-global-supply-chains">iea.org/reports/solar-pv-global-supply-chains</a></li>
+    <li>National Renewable Energy Laboratory. (2024). <i>Annual technology baseline.</i> <a href="https://atb.nrel.gov/">atb.nrel.gov</a></li>
+    <li>National Renewable Energy Laboratory. (s. f.). <i>PVWatts calculator.</i> <a href="https://pvwatts.nrel.gov/">pvwatts.nrel.gov</a></li>
+    <li>OpenStax. (2021). <i>Calculus volume 2.</i> Rice University. <a href="https://openstax.org/details/books/calculus-volume-2">openstax.org</a></li>
+    <li>Intergovernmental Panel on Climate Change. (2022). <i>Climate change 2022: Mitigation of climate change.</i> Cambridge University Press. <a href="https://www.ipcc.ch/report/ar6/wg3/">ipcc.ch/report/ar6/wg3</a></li>
+    <li>United Nations. (2024). <i>The sustainable development goals report 2024.</i> <a href="https://unstats.un.org/sdgs/report/2024/">unstats.un.org/sdgs/report/2024</a></li>
+    <li>International Renewable Energy Agency. (2023). <i>World energy transitions outlook 2023: 1.5°C pathway.</i> <a href="https://www.irena.org/Publications/2023/Jun/World-Energy-Transitions-Outlook-2023">irena.org</a></li>
+  </ul>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div>
+    <p style="font-weight:800;font-size:22px;color:#fff;margin-bottom:6px">EcoSolar</p>
+    <p>Sistema inteligente para optimizar el rendimiento de paneles solares.</p>
+    <a class="cta" href="#calculadora">Calcular mi techo</a>
+  </div>
+  <div><p><b style="color:#fff">Autora</b><br>Chinchay Rojas, Nahely</p><p><b style="color:#fff">Asesor</b><br>Díaz Flores, Paul Alberto</p></div>
+  <div><p>Universidad César Vallejo<br>Facultad de Ingeniería y Arquitectura<br>Ingeniería de Sistemas · Sección C1T1<br>Lima, Perú · 2026</p></div>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AP=2,KEY='ecosolar-inputs';
+const ids=['area','cons','pot','horas','maxp','costo'];
+const EX={area:30,cons:900,pot:400,horas:5,maxp:15,costo:1200};
+const nf=(n,d=0)=>Number(n).toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)ids.forEach(k=>{if(s[k]!=null)$(k).value=s[k]})}catch(e){}
+const read=()=>{const s={};ids.forEach(k=>s[k]=Math.max(0,parseFloat($(k).value)||0));return s};
+const calc=s=>{
+  const ep=s.pot*s.horas/1000,nArea=Math.floor(s.area/AP);
+  const lim=s.maxp>0?Math.min(nArea,Math.floor(s.maxp)):nArea;
+  const dia=s.cons/30,need=ep>0?Math.ceil(dia/ep-1e-9):0;
+  const n=dia>0?Math.min(need,lim):lim;
+  return {ep,nArea,lim,dia,need,n};
+};
+const row=(s,r,n)=>({n,area:n*AP,d:n*r.ep,m:n*r.ep*30,cob:r.dia>0?n*r.ep/r.dia*100:0,cost:n*s.costo});
+let S,R;
+function drawRoof(){
+  const sv=$('roof'),W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const slots=Math.min(R.nArea,120),used=Math.min(R.n,slots),m=28;
+  let best={c:1,sz:0};
+  for(let c=1;c<=Math.max(1,slots);c++){const r=Math.ceil(slots/c)||1;const sz=Math.min((W-2*m)/c,(H-2*m-30)/(r*1.6));if(sz>best.sz)best={c,sz}}
+  const c=best.c,rows=Math.ceil(slots/c)||1,cw=Math.min(best.sz,90),ch=cw*1.6;
+  const gw=c*cw,gh=rows*ch,x0=(W-gw)/2,y0=Math.max(m+20,(H-gh)/2+14);
+  let o=`<defs><pattern id="cell" width="${cw/3}" height="${ch/6}" patternUnits="userSpaceOnUse"><rect width="${cw/3}" height="${ch/6}" fill="#2448c9"/><path d="M0 0H${cw/3}M0 0V${ch/6}" stroke="#8ea6ff" stroke-width="1" opacity=".55"/></pattern></defs>`;
+  o+=`<g id="sunr" style="transform-origin:${W-36}px 34px;animation:spin 40s linear infinite"><g stroke="#ffcf1f" stroke-width="5" stroke-linecap="round">${[...Array(12)].map((_,i)=>{const a=i*Math.PI/6;return `<line x1="${W-36+Math.cos(a)*44}" y1="${34+Math.sin(a)*44}" x2="${W-36+Math.cos(a)*58}" y2="${34+Math.sin(a)*58}"/>`}).join('')}</g></g><circle cx="${W-36}" cy="34" r="34" fill="#ffcf1f"/>`;
+  if(!slots){sv.innerHTML=o+`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="16" fill="#0e1630">Ingresa un área de al menos 2 m²</text>`;return}
+  o+=`<rect x="${x0-14}" y="${y0-14}" width="${gw+28}" height="${gh+28}" rx="10" fill="#8a5a44"/><rect x="${x0-14}" y="${y0-14}" width="${gw+28}" height="6" rx="3" fill="#b07a5f"/><rect x="${x0-14}" y="${y0+gh+8}" width="${gw+28}" height="6" fill="#5e3b2c"/>`;
+  for(let i=0;i<slots;i++){const x=x0+(i%c)*cw+2,y=y0+Math.floor(i/c)*ch+2,w=cw-4,h=ch-4;
+    o+=i<used?`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#cell)" stroke="#0d1d66" stroke-width="2"/><rect x="${x+2}" y="${y+2}" width="${w-4}" height="3" fill="#c9d6ff" opacity=".7"/>`
+           :`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" stroke="#e9d3c6" stroke-width="2" stroke-dasharray="5 4"/>`}
+  o+=`<text x="${m-14}" y="${H-12}" font-size="14" font-weight="600" fill="#0e1630" style="paint-order:stroke;stroke:#e9f5ff;stroke-width:4px">${used} de ${R.nArea>120?'120+':R.nArea} espacios · ${nf(R.n*AP)} de ${nf(S.area)} m²</text>`;
+  sv.innerHTML=o;
+}
+function render(){
+  S=read();R=calc(S);const p=row(S,R,R.n);
+  $('rN').textContent=nf(R.n);$('rE').textContent=nf(p.d,1)+' kWh';$('rA').textContent=nf(p.area)+' m²';
+  $('rAs').textContent='de '+nf(S.area)+' m² disponibles';$('rC').textContent=nf(Math.min(p.cob,999))+' %';$('rP').textContent='S/ '+nf(p.cost);
+  const msg=$('msg');
+  if(R.dia>0&&R.need>R.lim){msg.hidden=false;msg.textContent=`Para cubrir todo tu consumo harían falta ${nf(R.need)} paneles, pero tu espacio y tu límite permiten ${nf(R.lim)}. Cubrirías el ${nf(p.cob)} %.`}
+  else if(R.dia>0&&R.n<R.lim){msg.hidden=false;msg.textContent=`Con ${nf(R.n)} paneles cubres tu consumo; aún quedan ${nf(R.lim-R.n)} espacios libres para ampliar.`}
+  else msg.hidden=true;
+  const opts=[...new Set([Math.round(R.lim*.25),Math.round(R.lim*.5),Math.round(R.lim*.75),R.lim,R.n].filter(n=>n>0))].sort((a,b)=>a-b);
+  $('cmp').tBodies[0].innerHTML=opts.length?opts.map((n,i)=>{const r=row(S,R,n);return `<tr class="${n===R.n?'rec':''}"><td>${n===R.n?'Propuesta':n===R.lim?'Máximo del techo':'Alternativa '+String.fromCharCode(65+i)}</td><td>${nf(n)}</td><td>${nf(r.area)} m²</td><td>${nf(r.d,1)}</td><td>${nf(r.m)}</td><td>${nf(r.cob)} %</td><td>S/ ${nf(r.cost)}</td></tr>`}).join(''):'<tr><td colspan="7">Ingresa un área y la potencia del panel para ver alternativas.</td></tr>';
+  $('dN').textContent=nf(R.ep,2);$('dH').textContent=nf(R.n*S.pot/1000,2);$('dA').textContent=nf(R.ep/AP,2);
+  drawRoof();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+ids.forEach(k=>$(k).addEventListener('input',render));
+$('frm').addEventListener('submit',e=>e.preventDefault());
+$('ej').addEventListener('click',()=>{ids.forEach(k=>$(k).value=EX[k]);render()});
+$('cl').addEventListener('click',()=>{ids.forEach(k=>$(k).value='');$('area').focus();render()});
+const roObs=new ResizeObserver(()=>drawRoof());roObs.observe($('roof'));
+
+const P=t=>800*t-100*t*t,F=t=>400*t*t-100/3*t**3;
+function drawInt(){
+  const sv=$('intS'),W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const t2=parseFloat($('t2').value),ml=W<520?40:54,mr=16,mt=20,mb=36;
+  const X=t=>ml+t/8*(W-ml-mr),Y=p=>mt+(1-p/1700)*(H-mt-mb);
+  const css=getComputedStyle(document.body),ink=css.color;
+  let curve='',area=`M${X(0)} ${Y(0)}`;
+  for(let i=0;i<=80;i++){const t=i/10;curve+=(i?'L':'M')+X(t).toFixed(1)+' '+Y(P(t)).toFixed(1)}
+  for(let i=0;i<=60;i++){const t=t2*i/60;area+=`L${X(t).toFixed(1)} ${Y(P(t)).toFixed(1)}`}
+  area+=`L${X(t2)} ${Y(0)}Z`;
+  const yt=[0,400,800,1200,1600].map(v=>`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="13" fill="currentColor">${v}</text>`).join('');
+  const xt=[0,1,2,3,4,5,6,7,8].filter(t=>W>=520||t%2===0).map(t=>`<text x="${X(t)}" y="${H-mb+18}" text-anchor="middle" font-size="13" fill="currentColor">${t}</text>`).join('');
+  sv.style.color=ink;
+  sv.innerHTML=`${yt}${xt}<path d="${area}" fill="#ffcf1f" opacity=".75"/><path d="${curve}" fill="none" stroke="#1f3fbf" stroke-width="3"/><line x1="${X(t2)}" x2="${X(t2)}" y1="${Y(0)}" y2="${Y(P(t2))}" stroke="#1f3fbf" stroke-width="2" stroke-dasharray="4 3"/><text x="${W-mr}" y="${H-4}" text-anchor="end" font-size="13" fill="currentColor">t (horas)</text><text x="${ml}" y="13" font-size="13" fill="currentColor">P(t) en W</text>`;
+}
+function renderInt(){
+  const t2=parseFloat($('t2').value),E=F(t2);
+  $('t2v').textContent=nf(t2,1);$('t2s').textContent=nf(t2,1);$('t2s2').textContent=nf(t2,1);
+  $('intE').textContent='≈ '+nf(E,2)+' Wh';
+  $('intK').textContent=nf(E/1000,2)+' kWh acumulados entre t = 0 y t = '+nf(t2,1)+' h.'+(t2===4?' Con t₂ = 4: 6400 − 6400/3 = 12800/3.':'');
+  drawInt();
+}
+$('t2').addEventListener('input',renderInt);
+const roInt=new ResizeObserver(()=>drawInt());roInt.observe($('intS'));
+render();renderInt();
+}
+</script>
+</body>
+</html>
